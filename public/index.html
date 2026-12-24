@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WARLINE: SNIPER SQUAD — 2.5D Üs & 3D Taktik Savaş</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP COMMAND BAR -->
+    <header class="topbar" id="mainTopbar">
+      <div class="brand">
+        <span class="brand-main">WARLINE</span>
+        <span class="brand-sub">SNIPER SQUAD 3D</span>
+      </div>
+
+      <nav class="tabs" id="navTabs">
+        <button class="tab active" data-tab="base">🏗️ 2.5D Üs</button>
+        <button class="tab" data-tab="campaign">🗺️ Harekât & 3D Sniper</button>
+        <button class="tab" data-tab="squad">🪖 Manga (2+3)</button>
+        <button class="tab" data-tab="tech">🔬 Araştırma</button>
+      </nav>
+
+      <div class="res-bar">
+        <div class="res gold" title="Altın">🪙 <strong id="rGold">0</strong></div>
+        <div class="res steel" title="Çelik">⚙️ <strong id="rSteel">0</strong></div>
+        <div class="res energy" title="Enerji">⚡ <strong id="rEnergy">0</strong></div>
+        <div class="res speed" title="Hızlandırıcı">⏩ <strong id="rSpeed">0</strong></div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-red" id="btnRaid" title="Üssüne düşman baskını başlat ve taretlerini test et">🚨 Baskın Savun</button>
+        <button class="btn" id="btnSound">🔊</button>
+        <button class="btn" id="btnReset" title="Kayıtlı oyunu sıfırla">↺</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: 2.5D ISOMETRIC BASE BUILDER (CLASH OF CLANS STYLE) -->
+    <section class="view active" id="view-base">
+      <canvas id="baseCanvas"></canvas>
+
+      <!-- Floating Top-Left Hint -->
+      <div class="base-hint">
+        <span>🖱️ Sürükle: Gez • Tekerlek: Zoom • Binaya Tıkla: Topla / Yükselt / Taşı</span>
+        <span id="baseModeLabel" class="mode-badge hidden"></span>
+      </div>
+
+      <!-- Selected Building Inspector -->
+      <div class="b-inspector hidden" id="bInspector">
+        <div class="bi-head">
+          <div>
+            <div class="bi-title" id="biTitle">Bina</div>
+            <div class="bi-sub" id="biSub">Seviye 1</div>
+          </div>
+          <button class="close-x" id="biClose">✕</button>
+        </div>
+        <p class="bi-desc" id="biDesc"></p>
+        <div class="bi-actions" id="biActions"></div>
+      </div>
+
+      <!-- Bottom Build Shop Dock -->
+      <div class="build-dock">
+        <div class="dock-label">İNSA ET</div>
+        <div class="dock-items" id="buildDock"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CAMPAIGN & 3D SNIPER OPERATIONS -->
+    <section class="view" id="view-campaign">
+      <div class="page-wrap">
+        <div class="page-head">
+          <div>
+            <h2>🗺️ ŞEHİR KURTARMA HAREKÂTI</h2>
+            <p>Her bölgeyi ister **Gerçek 3D Keskin Nişancı Operasyonu** ile, ister **5'li Manga Taarruzu** ile kurtarabilirsin.</p>
+          </div>
+          <div class="badge-green" id="campProgress">0 / 5 Bölge Kurtarıldı</div>
+        </div>
+        <div class="district-list" id="districtList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: 5-SLOT SQUAD (2 FRONT + 3 BACK) & TRAINING -->
+    <section class="view" id="view-squad">
+      <div class="page-wrap squad-layout">
+        <div class="card">
+          <h3>🪖 5'Lİ MANGA DİZİLİMİ (2 ÖN HAT + 3 ARKA HAT)</h3>
+          <p class="muted">Warline Counter Sistemi: <b>🛡️ Tank &gt; 🪖 Piyade &gt; 🚀 Topçu &gt; 🛡️ Tank</b> • 5 aynı tür = <b>+%20 Sinerji</b></p>
+          <div class="formation-grid">
+            <div class="row-label">ÖN HAT (2 Slot — Tank önerilir)</div>
+            <div class="slots" id="frontSlots"></div>
+            <div class="row-label">ARKA HAT (3 Slot — Hasar / Topçu / Piyade)</div>
+            <div class="slots" id="backSlots"></div>
+          </div>
+          <div class="squad-summary" id="squadSummary"></div>
+        </div>
+
+        <div class="card">
+          <h3>🏭 BİRLİK EĞİTİMİ (KIŞLA / TANK / TOPÇU)</h3>
+          <p class="muted">Üssünde ilgili bina varsa yeni birlikler üretip ordunu büyüt.</p>
+          <div class="train-list" id="trainList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: WARFARE TECH RESEARCH -->
+    <section class="view" id="view-tech">
+      <div class="page-wrap">
+        <div class="page-head">
+          <div>
+            <h2>🔬 SAVAŞ ARAŞTIRMA MERKEZİ</h2>
+            <p>3D Keskin Nişancı tüfeğini, manga savaş gücünü ve üs üretim hızını geliştir.</p>
+          </div>
+        </div>
+        <div class="tech-grid" id="techGrid"></div>
+      </div>
+    </section>
+
+    <!-- FULLSCREEN THREE.JS 3D SNIPER COMBAT SCREEN -->
+    <section class="combat-3d hidden" id="combat3dScreen">
+      <canvas id="overlay3d"></canvas>
+
+      <div class="hud-3d">
+        <div class="hud-top">
+          <div class="hud-box">
+            <div class="hud-district" id="hudDistrict3d">BÖLGE 1</div>
+            <div class="hud-targets" id="hudTargets3d">3D Hedef: 0 / 0</div>
+          </div>
+          <div class="hud-alert hidden" id="hudAlert3d">3D HEADSHOT!</div>
+          <div class="hud-right">
+            <div class="hud-box">
+              <div class="hp-lbl">ZIRH / CAN</div>
+              <div class="hp-bar"><div class="hp-fill" id="hudHpFill3d"></div></div>
+            </div>
+            <button class="btn btn-red" id="btnAbort3d">✕ Üsse Dön</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="skills-3d">
+            <button class="skill-btn" id="skillDrone3d"><span class="k">1</span>📡 <div><strong>Termal Drone</strong><small id="cdDrone3d">Hazır</small></div></button>
+            <button class="skill-btn" id="skillAir3d"><span class="k">2</span>✈️ <div><strong>3D Hava Saldırısı</strong><small id="cdAir3d">Hazır</small></div></button>
+            <button class="skill-btn" id="skillArmor3d"><span class="k">3</span>💥 <div><strong>Zırh Delici</strong><small id="cdArmor3d">Hazır</small></div></button>
+          </div>
+          <div class="hint-3d">
+            <span><b>Sol Tık</b> Ateş</span>
+            <span><b>Sağ Tık / E</b> 3D Dürbün</span>
+            <span><b>Shift</b> Nefes Tut</span>
+            <span><b>R</b> Şarjör</span>
+          </div>
+          <div class="hud-box ammo-box">
+            <div class="ammo-val" id="hudAmmo3d">5 / 5</div>
+            <div class="ammo-sub" id="hudBreath3d">NEFES: %100</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT / SQUAD BATTLE MODAL -->
+    <div class="modal-bg hidden" id="resultModal">
+      <div class="modal-box">
+        <div class="modal-title" id="resTitle">OPERASYON RAPORU</div>
+        <div class="modal-sub" id="resSub"></div>
+        <div class="res-stats" id="resStats"></div>
+        <div class="res-loot" id="resLoot"></div>
+        <div class="modal-actions">
+          <button class="btn btn-amber" id="btnModalOk">Tamam — Üsse Dön</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast hidden" id="toast"></div>
+  </div>
+
+  <script src="/vendor/three.min.js"></script>
+  <script src="/audio.js"></script>
+  <script src="/state.js"></script>
+  <script src="/base25d.js"></script>
+  <script src="/sniper3d.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>
